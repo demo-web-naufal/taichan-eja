@@ -693,7 +693,7 @@
 
 </html> -->
 
-
+<!-- 
 <!doctype html>
 <html lang="id">
 
@@ -1255,6 +1255,731 @@
   </section>
   <dialog id="d"></dialog>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyJL2WT8SSmCzomcHeiseTMkjdOrbB3nQJ3LfbWDpYfQNqcDFKlMVSeepy-aY2MCnh71g/exec '; // tempel URL Web App Apps Script (.../exec)
+    const DEMO = {
+      settings: { outlet_name: 'Sate Taichan Eja', outlet_address: '(isi alamat outlet)', owner_whatsapp: '', owner_delivery_fee: 0, store_open: true }, promos: [['Paket Hemat', 'Sate dan minum dalam satu paket'], ['Menu Favorit', 'Coba Sate Taichan Original'], ['Makin Gurih', 'Tambah kulit ayam bakar'], ['Ambil Sendiri', 'Pesan dulu, ambil saat siap']].map(([title, description]) => ({ title, description: 'Contoh promo. ' + description })),
+      categories: [['C1', 'Sate'], ['C2', 'Minuman']].map(([category_id, name]) => ({ category_id, name })),
+      menu: [['M1', 'C1', 'Sate Taichan Original', 25000, '10 tusuk, sambal dan jeruk nipis'], ['M2', 'C1', 'Kulit Ayam', 20000, 'Kulit bakar gurih'], ['M3', 'C2', 'Es Teh', 5000, 'Teh manis dingin']].map(([menu_id, category_id, name, price, description], i) => ({ menu_id, category_id, name, price, description, is_available: true, rating: [4.8, 4.6, 4.5][i], rating_count: [24, 15, 11][i] }))
+    };
+    const $ = id => document.getElementById(id), rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch { return d } }, save = (k, v) => { try { localStorage[k] = JSON.stringify(v) } catch { } };
+    let D, cart = load('cart', []), cat = '', q = '', view = 'home', busy = false, reqId;
+    async function api(action, data) {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+      try {
+        const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...data }), signal: c.signal });
+        const j = await r.json(); if (!j.ok) throw Error(j.error); return j.data
+      } finally { clearTimeout(t) }
+    }
+    const item = id => D.menu.find(m => m.menu_id == id);
+    const lines = () => cart.filter(c => item(c.menu_id)?.is_available);
+    const sub = () => lines().reduce((s, c) => s + item(c.menu_id).price * c.qty, 0);
+    const url = u => { if (!/^https:\/\/[^'"()<>\\ ]+$/.test(u || '')) return ''; return u.includes('ik.imagekit.io') && !u.includes('?') ? u + '?tr=w-600,q-70' : u };
+    const shade = u => url(u) ? ` style="background:linear-gradient(#0005,#000a),url(${u}) center/cover"` : '';
+    function brand() {
+      const l = url(D.logo?.image), c = url(D.chatbot?.image), img = (u, n) => `<img src="${u}" alt="" style="width:${n};height:${n};object-fit:cover;border-radius:50%;vertical-align:middle">`;
+      if (l) document.querySelector('header b').innerHTML = img(l, '32px') + ' ' + esc(D.settings.outlet_name);
+      if (c) $('bot').innerHTML = img(c, '62px')
+    }
+    const pic = m => `<div class="img" ${url(m.image_url) ? `style="background-image:url(${url(m.image_url)})">` : '>🍢'}</div>`;
+    function sync() { save('cart', cart); const c = lines().reduce((a, x) => a + x.qty, 0); $('fc').hidden = !c || view == 'cart'; $('fc').textContent = `Lihat keranjang (${c}) ${rp(sub())}`; $('n').textContent = lines().reduce((s, c) => s + c.qty, 0) }
+    function go(v) { view = v; closeChat(); document.querySelectorAll('nav button').forEach((b, i) => b.classList.toggle('cur', i == ['home', 'cart', 'order'].indexOf(v))); ({ home, cart: cartView, order })[v](); sync(); scrollTo(0, 0) }
+    function home() {
+      $('app').innerHTML = (API_URL ? '' : '<div class="warn">Mode demo: menu dan harga hanya contoh, pesanan tidak bisa dibuat.</div>') +
+        `<div class="hero"${shade(D.hero?.image)}><h1>${esc(D.hero?.title || 'Pedasnya bikin nagih!')}</h1><p>${esc(D.hero?.text || 'Sate taichan favoritmu, fresh dibuat saat dipesan.')}</p><button onclick="$('q').scrollIntoView({behavior:'smooth'})">Lihat menu</button></div>
+ <section>${D.promos.length ? '<h2>Promo</h2><div class="scroll">' + D.promos.map(p => `<div class="promo"${shade(p.image)}><b>${esc(p.title)}</b><small>${esc(p.description)}</small></div>`).join('') + '</div>' : ''}
+ <input id="q" placeholder="Cari menu" value="${esc(q)}" oninput="q=this.value;list()">
+ <div class="scroll">${[{ category_id: '', name: 'Semua' }, ...D.categories].map(c => `<button class="${cat == c.category_id ? 'on' : ''}" onclick="cat='${esc(c.category_id)}';home()">${esc(c.name)}</button>`).join('')}</div><div id="list"></div></section>`; list()
+    }
+    function list() {
+      $('list').innerHTML = D.menu.filter(m => (!cat || m.category_id == cat) && m.name.toLowerCase().includes(q.toLowerCase())).map(m => `<div class="row">${pic(m)}<div onclick="detail('${esc(m.menu_id)}')"><b>${esc(m.name)}</b>${m.is_recommended ? ' ⭐' : ''}<small>${esc(m.description)}</small><small>${stars(m)}</small>${rp(m.price)}</div><button class="s p" ${m.is_available ? '' : 'disabled'} onclick="detail('${esc(m.menu_id)}')">${m.is_available ? '+ Tambah' : 'Habis'}</button></div>`).join('') || '<p>Menu tidak ditemukan. Coba kata lain.</p>'
+    }
+    function sheet(h) { $('d').innerHTML = h + '<button onclick="$(\'d\').close()">Tutup</button>'; if (!$('d').open) $('d').showModal() }
+    function detail(id) {
+      const m = item(id); sheet(`${pic(m)}<h2>${esc(m.name)}</h2><p>${stars(m)}</p><p>${esc(m.description)}</p><b>${rp(m.price)}</b>
+ ${m.category_id == 'C2' ? '' : '<select id="lv"><option>Tidak pedas</option><option selected>Pedas sedang</option><option>Pedas banget</option></select>'}
+ <input id="qt" type="number" min="1" max="50" value="1" aria-label="Jumlah"><input id="nt" maxlength="100" placeholder="Catatan khusus">
+ <button class="p" ${m.is_available ? '' : 'disabled'} onclick="add('${esc(id)}')">Tambah ke keranjang</button>`)
+    }
+    function add(id) {
+      const qty = Math.min(50, Math.max(1, parseInt($('qt').value) || 1)), note = [$('lv')?.value, $('nt').value.trim()].filter(Boolean).join(', ');
+      const e = cart.find(c => c.menu_id == id && c.note == note); e ? e.qty = Math.min(50, e.qty + qty) : cart.push({ menu_id: id, qty, note }); reqId = null; sync(); $('d').close()
+    }
+    function step(i, n) { cart[i].qty = Math.min(50, Math.max(1, cart[i].qty + n)); reqId = null; sync(); cartView() }
+    function del(i) { cart.splice(i, 1); reqId = null; sync(); cartView() }
+    function cartView() {
+      $('app').innerHTML = '<section><h2>Keranjang</h2>' + (lines().length ? cart.map((c, i) => { const m = item(c.menu_id); return m?.is_available ? `<div class="row">${pic(m)}<div><b>${esc(m.name)}</b><small>${esc(c.note)}</small>${rp(m.price)} × ${c.qty} = ${rp(m.price * c.qty)}<br><button class="s" onclick="step(${i},-1)">−</button> <button class="s" onclick="step(${i},1)">+</button> <button class="s" onclick="del(${i})">Hapus</button></div></div>` : '' }).join('') + `<h2>Subtotal ${rp(sub())}</h2><button class="p" onclick="checkout()">Lanjutkan pemesanan</button>` : '<p>Keranjang masih kosong. Pilih sate dulu di Menu.</p>') + '</section>'
+    }
+    function checkout() {
+      view = 'cart'; $('fc').hidden = true;
+      $('app').innerHTML = `<section><h2>Data pemesan</h2><input id="nm" placeholder="Nama"><input id="wa" inputmode="tel" placeholder="Nomor WhatsApp (08…)">
+ <h2>Cara terima pesanan</h2>${[['OWNER', '🛵 Diantar owner', 'Diantar langsung oleh owner.'], ['GOJEK', '📦 Dipesankan Gojek', 'Ongkir Gojek dibayar terpisah atau dikonfirmasi owner.'], ['PICKUP', '🏠 Ambil di lokasi', D.settings.outlet_address + '. Kamu dikabari saat siap.']].map(([v, t, x]) => `<label class="row"><input type="radio" name="m" value="${v}" style="width:auto" onchange="method()"><div><b>${t}</b><small>${esc(x)}</small></div></label>`).join('')}
+ <div id="ad"></div><textarea id="on" placeholder="Catatan pesanan (opsional)"></textarea><button class="p" onclick="review()">Cek ringkasan</button></section>`
+    }
+    const picked = () => document.querySelector('[name=m]:checked')?.value;
+    function method() { $('ad').innerHTML = picked() == 'PICKUP' ? '' : '<textarea id="al" placeholder="Alamat tujuan (wajib)"></textarea><input id="pt" placeholder="Patokan (opsional)">' }
+    function review() {
+      const p = { name: $('nm').value.trim(), phone: $('wa').value.replace(/[\s-]/g, ''), method: picked(), address: $('al')?.value.trim() || '', delivery_note: $('pt')?.value.trim() || '', order_note: $('on').value.trim() };
+      if (!p.name || !/^(\+?62|0)8\d{7,12}$/.test(p.phone) || !p.method || (p.method != 'PICKUP' && !p.address)) return alert('Lengkapi nama, nomor WhatsApp yang benar, metode, dan alamat.');
+      const fee = p.method == 'OWNER' ? Number(D.settings.owner_delivery_fee) || 0 : 0;
+      sheet(`<h2>Ringkasan</h2><p>${esc(p.name)}, ${esc(p.phone)}<br>${{ OWNER: 'Diantar owner', GOJEK: 'Gojek', PICKUP: 'Ambil di lokasi' }[p.method]} ${esc(p.address)}</p>${lines().map(c => `<p>${c.qty}× ${esc(item(c.menu_id).name)}</p>`).join('')}<p>Subtotal ${rp(sub())}<br>Ongkir ${rp(fee)}<br><b>Total ${rp(sub() + fee)}</b></p><button class="p" id="ok">Konfirmasi & buat pesanan</button>`);
+      $('ok').onclick = async () => {
+        if (busy) return; if (!API_URL) return alert('Mode demo. Isi API_URL dulu agar pesanan tersimpan.');
+        busy = true; $('ok').disabled = true; $('ok').textContent = 'Menyimpan…';
+        reqId ??= Date.now().toString(36) + Math.random().toString(36).slice(2);
+        try { const o = await api('createOrder', { ...p, request_id: reqId, items: lines() }); save('last', { id: o.order_id, token: o.token }); cart = []; reqId = null; sync(); $('d').close(); go('order') }
+        catch (e) { alert('Gagal: ' + e.message + '. Tekan lagi, pesanan tidak akan dobel.'); $('ok').disabled = false; $('ok').textContent = 'Coba lagi' }
+        busy = false
+      }
+    }
+    async function order() {
+      const l = load('last'); const a = $('app');
+      if (!l || !API_URL) return a.innerHTML = '<section><h2>Pesanan</h2><p>Belum ada pesanan.</p></section>';
+      a.innerHTML = '<section>Memuat pesanan…</section>';
+      try {
+        const o = await api('getOrder', l); if (view != 'order') return;
+        const S = ['ORDER_RECEIVED', 'CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'], T = ['Diterima', 'Dikonfirmasi', 'Dimasak', 'Siap', 'Selesai'], at = S.indexOf(o.order_status), wa = String(D.settings.owner_whatsapp || '').replace(/^0/, '62');
+        a.innerHTML = `<section><h2>${esc(o.order_id)}</h2><small>${esc(o.created_at)}</small><p>${esc(o.customer_name)}, ${esc(o.delivery_method)}</p>${o.items.map(i => `<p>${i.quantity}× ${esc(i.menu_name)} ${rp(i.subtotal)}<small>${esc(i.note)}</small></p>`).join('')}<h2>Total ${rp(o.total)}</h2><p>Pembayaran: <b>${o.payment_status == 'PENDING' ? 'MENUNGGU PEMBAYARAN' : esc(o.payment_status)}</b></p>
+  ${o.payment_status == 'PENDING' ? '<div class="warn">SIMULASI QRIS. Kode ini tidak bisa dipakai membayar. Hubungi owner untuk cara bayar.</div><div id="qr" style="padding:16px;background:#fff"></div>' : ''}
+  ${o.payment_status == 'PAID' ? '<h2>Beri rating makananmu</h2>' + [...new Map(o.items.map(i => [i.menu_id, i])).values()].map(i => `<b>${esc(i.menu_name)}</b>${starRow(i.menu_id, (o.ratings || {})[i.menu_id] || 0)}`).join('') : ''}<h2>Status</h2>${at < 0 ? '<p>Dibatalkan</p>' : T.map((t, i) => `<p>${i <= at ? '🔴' : '⚪'} ${t}</p>`).join('')}<button onclick="order()">Perbarui status</button>${wa ? `<p><a href="https://wa.me/${esc(wa)}">Chat owner via WhatsApp</a></p>` : ''}</section>`;
+        if ($('qr') && window.QRCode) new QRCode($('qr'), { text: 'SIMULASI-BUKAN-QRIS|' + o.order_id, width: 180, height: 180 });
+      } catch (e) { a.innerHTML = `<section><p>Pesanan gagal dimuat: ${esc(e.message)}</p><button onclick="order()">Coba lagi</button></section>` }
+    }
+    // Fallback rule-based. Ganti answer() dengan panggilan api('ai') bila AI API sudah ada.
+    function answer(t) {
+      t = t.toLowerCase(); const av = D.menu.filter(m => m.is_available), f = a => a.map(m => `${m.name} ${rp(m.price)}`).join('; ');
+      const b = t.match(/(\d[\d.]*)\s*(ribu|rb|k)?/);
+      if (b) { let n = +b[1].replace(/\./g, ''); if (b[2] || n < 1000) n *= 1000; const x = av.filter(m => m.price <= n); return x.length ? 'Sesuai budget: ' + f(x) : 'Belum ada menu di budget itu.' }
+      if (/antar|kirim|gojek|ambil/.test(t)) return 'Bisa diantar owner, dipesankan Gojek, atau ambil di lokasi.';
+      if (/bayar|qris/.test(t)) return 'QRIS masih simulasi. Status berubah setelah owner mengonfirmasi.';
+      if (/pesan|order/.test(t)) return 'Pilih menu, masukkan keranjang, isi data, pilih cara terima, lalu konfirmasi.';
+      if (/pedas/.test(t)) return 'Level pedas dipilih di detail menu: tidak pedas, sedang, atau banget.';
+      const r = av.filter(m => m.is_recommended); return (r.length ? 'Rekomendasi: ' + f(r) : 'Menu tersedia: ' + f(av))
+    }
+    const closeChat = () => $('chat').classList.remove('on');
+    function say(text, me) {
+      const d = document.createElement('div'); d.className = 'msg' + (me ? ' me' : ''); d.textContent = text;
+      if (!me) D.menu.filter(m => text.includes(m.name)).forEach(m => { const b = document.createElement('button'); b.textContent = m.name + ' • ' + rp(m.price); b.onclick = () => { closeChat(); detail(m.menu_id) }; d.append(b) });
+      $('msgs').append(d); $('msgs').scrollTop = 1e6
+    }
+    function ask(t) { t = t.trim(); if (!t || !D) return; $('say_').value = ''; say(t, true); setTimeout(() => say(answer(t)), 600) }
+    function ai() { if (!D) return; $('bubble').classList.remove('on'); $('chat').classList.add('on'); if (!$('msgs').children.length) say('Hai! Lagi pengen apa? Pilih di bawah atau ketik sendiri.') }
+    $('quick').innerHTML = ['Rekomendasi', 'Budget 25 ribu', 'Level pedas', 'Pengantaran', 'Pembayaran'].map(t => `<button onclick="ask('${t}')">${t}</button>`).join('');
+    // animasi masuk: muncul di tengah, lompat 2x, lalu ke pojok
+    function greet() { $('bubble').classList.add('on'); setTimeout(() => $('bubble').classList.remove('on'), 9000) }
+    function intro() {
+      const el = $('bot'); el.style.visibility = 'visible';
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return greet();
+      const b = el.getBoundingClientRect(), x = innerWidth / 2 - (b.left + b.width / 2), y = innerHeight * .55 - (b.top + b.height / 2);
+      const f = (offset, dx, dy, sx, sy = sx) => ({ offset, transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` });
+      el.animate([f(0, x, y, 0), f(.12, x, y, 2), f(.25, x, y - 110, 1.8, 2.2), f(.37, x, y, 2.3, 1.7), f(.49, x, y - 70, 1.9, 2.1), f(.6, x, y, 2.2, 1.8), f(.68, x, y, 2), f(.84, x * .35, y * .3 - 130, 1.3), f(.93, 0, 0, 1.2, .8), f(1, 0, 0, 1)], { duration: 2600, easing: 'ease-in-out' }).onfinish = greet
+    }
+    // rating
+    const stars = m => m.rating_count ? `<span class="st">★ ${Number(m.rating).toFixed(1)}</span> (${m.rating_count}${API_URL ? '' : ', contoh'})` : 'Belum ada rating';
+    const starRow = (id, v) => `<div class="stars">${[1, 2, 3, 4, 5].map(n => `<button class="${n <= v ? 'on' : ''}" aria-label="${n} bintang" onclick="rate('${esc(id)}',${n},this)">★</button>`).join('')}</div>`;
+    async function rate(menu_id, n, el) {
+      const row = el.parentNode;
+      try { await api('rate', { ...load('last'), menu_id, stars: n });[...row.children].forEach((b, i) => b.classList.toggle('on', i < n)); D = await api('getData') } catch (e) { alert('Rating gagal disimpan: ' + e.message) }
+    }
+    // Tampilkan data tersimpan dulu, lalu perbarui dari spreadsheet di belakang layar.
+    (async function init() {
+      let shown = false;
+      const show = d => {
+        D = d; $('outlet').textContent = D.settings.store_open ? 'Buka' : 'Sedang tutup'; brand(); sync();
+        if (!shown) { shown = true; go('home'); intro() } else if (view == 'home') home(); else if (view == 'cart' && !$('nm')) cartView()
+      };
+      if (!API_URL) return show(DEMO);
+      const old = load('data'); if (old) try { show(old) } catch { shown = false }
+      try { const d = await api('getData'); save('data', d); show(d) } catch (e) { if (!shown) $('app').innerHTML = `<section><p>Menu gagal dimuat: ${esc(e.message)}</p><button onclick="location.reload()">Muat ulang</button></section>` }
+    })();
+  </script>
+</body>
+
+</html> -->
+
+
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sate Taichan Eja</title>
+  <style>
+    :root {
+      --r: #c8161d;
+      --k: #22201f;
+      --bg: #f7f7f5;
+      --g: #6d6a68;
+      --l: #e4e2df
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0
+    }
+
+    body {
+      font: 15px/1.5 system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--k);
+      padding-bottom: 90px
+    }
+
+    main,
+    header,
+    nav {
+      max-width: 520px;
+      margin: auto
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 16px
+    }
+
+    h1 {
+      font-size: 34px;
+      line-height: 1.1
+    }
+
+    h2 {
+      font-size: 19px;
+      margin: 18px 0 8px
+    }
+
+    .hero {
+      background: var(--r);
+      color: #fff;
+      padding: 26px 20px;
+      border-radius: 4px 4px 40px 4px
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      width: 100%;
+      border: 1px solid var(--l);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fff;
+      color: var(--k);
+      margin-top: 8px
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 700
+    }
+
+    button:disabled {
+      opacity: .45
+    }
+
+    .p {
+      background: var(--r);
+      color: #fff;
+      border: 0
+    }
+
+    .s {
+      width: auto;
+      margin: 0;
+      padding: 5px 12px
+    }
+
+    section {
+      padding: 0 16px
+    }
+
+    .hero {
+      margin: 0 16px
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--l)
+    }
+
+    .row>div {
+      flex: 1;
+      min-width: 0
+    }
+
+    small {
+      color: var(--g);
+      display: block
+    }
+
+    .img {
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      background: #f3dfd8 center/cover;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      flex: none
+    }
+
+    .scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto
+    }
+
+    .scroll>* {
+      flex: none;
+      width: auto
+    }
+
+    .on {
+      border: 2px solid var(--r)
+    }
+
+    .promo {
+      width: 220px !important;
+      background: #fff;
+      border-left: 5px solid var(--r);
+      padding: 10px
+    }
+
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      background: #fff;
+      border-top: 1px solid var(--l);
+      padding: 0 8px 8px
+    }
+
+    dialog {
+      border: 0;
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-width: 520px;
+      margin: auto auto 0;
+      padding: 18px;
+      max-height: 88vh
+    }
+
+    dialog::backdrop {
+      background: #0007
+    }
+
+    dialog[open] {
+      animation: up .25s
+    }
+
+    @keyframes up {
+      from {
+        transform: translateY(40%)
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      * {
+        animation: none !important
+      }
+    }
+
+    .warn {
+      background: #fff3cd;
+      padding: 8px 16px;
+      font-size: 13px
+    }
+
+    /* gaya buku menu iOS */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: #f2f2f7;
+      padding-bottom: 150px
+    }
+
+    main,
+    header,
+    nav {
+      max-width: 390px
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f2f2f7e6;
+      backdrop-filter: blur(18px)
+    }
+
+    .hero {
+      border-radius: 26px
+    }
+
+    h1 {
+      letter-spacing: -.8px
+    }
+
+    h2 {
+      font-size: 22px;
+      letter-spacing: -.4px
+    }
+
+    input,
+    select,
+    textarea {
+      border: 0;
+      border-radius: 12px
+    }
+
+    #q {
+      background: #e3e3e8
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      transition: transform .15s
+    }
+
+    button:active {
+      transform: scale(.95)
+    }
+
+    .scroll {
+      padding: 6px 0;
+      scrollbar-width: none;
+      scroll-snap-type: x proximity
+    }
+
+    .scroll button {
+      border-radius: 30px;
+      padding: 7px 16px;
+      margin: 0
+    }
+
+    .scroll .on {
+      background: var(--k);
+      color: #fff
+    }
+
+    .promo {
+      border: 0;
+      border-radius: 18px;
+      padding: 14px;
+      scroll-snap-align: start;
+      background: #fff
+    }
+
+    .row {
+      background: #fff;
+      border: 0;
+      border-radius: 20px;
+      padding: 12px;
+      margin: 10px 0
+    }
+
+    .img {
+      width: 80px;
+      height: 80px;
+      border-radius: 16px;
+      font-size: 34px
+    }
+
+    .s {
+      border-radius: 20px
+    }
+
+    nav {
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      border: 0;
+      border-radius: 26px;
+      background: #ffffffd9;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 6px 24px #0002;
+      padding: 0 8px 8px
+    }
+
+    nav button {
+      background: none;
+      font-size: 12px
+    }
+
+    dialog {
+      max-width: 390px;
+      border-radius: 30px 30px 0 0;
+      background: #f2f2f7
+    }
+
+    dialog::before {
+      content: "";
+      display: block;
+      width: 38px;
+      height: 5px;
+      border-radius: 5px;
+      background: #c7c7cc;
+      margin: -8px auto 12px
+    }
+
+    dialog[open] {
+      animation: up .35s cubic-bezier(.2, .8, .2, 1)
+    }
+
+    #fc {
+      position: fixed;
+      left: 50%;
+      translate: -50%;
+      bottom: 82px;
+      width: min(350px, 92%);
+      z-index: 2;
+      box-shadow: 0 8px 20px #c8161d55
+    }
+
+    #fc[hidden] {
+      display: none
+    }
+
+    .i {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle
+    }
+
+    nav .i {
+      display: block;
+      margin: 0 auto 2px
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: scale(.3)
+      }
+    }
+
+    .promo {
+      background: var(--r);
+      color: #fff;
+      min-height: 92px
+    }
+
+    .promo small {
+      color: #fff
+    }
+
+    .promo:nth-child(even) {
+      background: var(--k)
+    }
+
+    nav button.cur {
+      color: var(--r)
+    }
+
+    #bot {
+      visibility: hidden;
+      position: fixed;
+      z-index: 6;
+      right: max(14px, calc(50% - 181px));
+      bottom: 142px;
+      width: 62px;
+      height: 62px;
+      padding: 0;
+      margin: 0;
+      background: none;
+      filter: drop-shadow(0 8px 10px #0004)
+    }
+
+    #bot svg {
+      width: 100%;
+      animation: idle 3s ease-in-out infinite
+    }
+
+    @keyframes idle {
+      50% {
+        transform: translateY(-4px)
+      }
+    }
+
+    #bubble,
+    #chat {
+      position: fixed;
+      right: max(14px, calc(50% - 181px));
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(.7);
+      transform-origin: bottom right;
+      transition: .35s
+    }
+
+    #bubble.on,
+    #chat.on {
+      opacity: 1;
+      visibility: visible;
+      transform: none
+    }
+
+    #bubble {
+      z-index: 5;
+      bottom: 214px;
+      width: 240px;
+      margin: 0;
+      text-align: left;
+      font-weight: 400;
+      font-size: 13.5px;
+      border-radius: 20px 20px 4px 20px;
+      box-shadow: 0 10px 30px #0003
+    }
+
+    #chat {
+      z-index: 7;
+      bottom: 90px;
+      width: min(362px, calc(100% - 28px));
+      height: min(470px, 70vh);
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 24px;
+      padding: 14px;
+      box-shadow: 0 18px 50px #0004
+    }
+
+    #chat b.t {
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    #msgs {
+      flex: 1;
+      overflow-y: auto
+    }
+
+    .msg {
+      width: fit-content;
+      max-width: 85%;
+      margin: 8px 0;
+      padding: 9px 13px;
+      border-radius: 18px;
+      background: #f2f2f7
+    }
+
+    .msg.me {
+      margin-left: auto;
+      background: var(--r);
+      color: #fff
+    }
+
+    .msg button {
+      display: block;
+      font-size: 13px
+    }
+
+    #quick button {
+      font-size: 12px
+    }
+
+    #send {
+      display: flex;
+      gap: 6px
+    }
+
+    #send button {
+      width: auto
+    }
+
+    .st {
+      color: #e8a200
+    }
+
+    .stars button {
+      width: auto;
+      background: none;
+      font-size: 30px;
+      padding: 0 3px;
+      color: #ccc
+    }
+
+    .stars button.on {
+      color: #e8a200
+    }
+
+    .sk {
+      height: 92px;
+      border-radius: 20px;
+      margin: 10px 0;
+      background: #e3e3e8;
+      animation: sk 1s ease-in-out infinite alternate
+    }
+
+    @keyframes sk {
+      to {
+        opacity: .4
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div><b>🍢 Sate Taichan Eja</b><small id="outlet"></small></div><button class="s" onclick="go('cart')"><svg
+        class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01" />
+      </svg> <span id="n">0</span></button>
+  </header>
+  <main id="app">
+    <section aria-label="Memuat menu">
+      <div class="sk" style="height:180px"></div>
+      <div class="sk"></div>
+      <div class="sk"></div>
+      <div class="sk"></div>
+    </section>
+  </main>
+  <nav><button onclick="go('home')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>Menu</button><button onclick="go('cart')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01" />
+      </svg>Keranjang</button><button onclick="go('order')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
+      </svg>Pesanan</button><button onclick="ai()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M9 16h6M2 12v3M22 12v3" />
+      </svg>Tanya Eja</button></nav>
+  <button id="fc" class="p" hidden onclick="go('cart')"></button>
+  <button id="bubble" onclick="ai()">Halo, saya asisten Eja. Silakan lihat-lihat dulu, kalau butuh rekomendasi kabari
+    saya ya.</button>
+  <button id="bot" aria-label="Chat dengan asisten Eja" onclick="chat.classList.contains('on')?closeChat():ai()"><svg
+      viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 14V6" stroke="#22201f" stroke-width="3" />
+      <circle cx="32" cy="6" r="4" fill="#c8161d" />
+      <rect x="6" y="14" width="52" height="44" rx="20" fill="#c8161d" />
+      <rect x="13" y="23" width="38" height="24" rx="12" fill="#fff" />
+      <circle cx="24" cy="33" r="3.5" fill="#22201f" />
+      <circle cx="40" cy="33" r="3.5" fill="#22201f" />
+      <path d="M27 40q5 4 10 0" fill="none" stroke="#c8161d" stroke-width="2.5" stroke-linecap="round" />
+    </svg></button>
+  <section id="chat" aria-label="Chat asisten Eja"><b class="t">Asisten Eja<button class="s" onclick="closeChat()"
+        aria-label="Tutup chat">✕</button></b>
+    <div id="msgs" aria-live="polite"></div>
+    <div id="quick" class="scroll"></div>
+    <form id="send" onsubmit="event.preventDefault();ask(say_.value)"><input id="say_"
+        placeholder="Mau yang seperti apa?" aria-label="Pesan"><button class="p">Kirim</button></form>
+  </section>
+  <dialog id="d"></dialog>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyJL2WT8SSmCzomcHeiseTMkjdOrbB3nQJ3LfbWDpYfQNqcDFKlMVSeepy-aY2MCnh71g/exec '; // tempel URL Web App Apps Script (.../exec)
     const DEMO = {
