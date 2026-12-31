@@ -13,7 +13,8 @@ Isi `API_URL` di `index.html`, lalu unggah ke GitHub Pages atau hosting statis l
 ## Yang diisi owner
 - `SETTINGS`: alamat outlet, WhatsApp (awali 62), ongkir, menit kedaluwarsa, store_open.
 - `MENU`: contoh `M1 | C1 | Sate Taichan Original | 10 tusuk | 25000 | (URL https) | TRUE | TRUE | 1`. C1 = Sate, C2 = Minuman.
-- `CATEGORIES`, `PROMOS` sesuai kebutuhan.
+- `CATEGORIES` sesuai kebutuhan.
+- `setting-dashboard`: gambar dan teks tampilan. Kolom `bagian` (logo, hero, promo, chatbot, menu), `id` (untuk menu isi menu_id yang sama dengan sheet MENU), `judul`, `teks`, `link_gambar` (URL https dari ImageKit), `aktif` (TRUE/FALSE). Tambah promo dengan menambah baris. Muat ulang halaman setelah mengedit.
 
 ## Alur
 Menu > keranjang > data dan cara terima > ringkasan > pesanan tersimpan > QRIS simulasi > owner mengubah `payment_status` / `order_status` di sheet ORDERS (satu sel per kali) > Telegram terkirim.

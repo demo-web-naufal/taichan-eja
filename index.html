@@ -44,38 +44,41 @@ nav button{background:none;font-size:12px}
 dialog{max-width:390px;border-radius:30px 30px 0 0;background:#f2f2f7}
 dialog::before{content:"";display:block;width:38px;height:5px;border-radius:5px;background:#c7c7cc;margin:-8px auto 12px}
 dialog[open]{animation:up .35s cubic-bezier(.2,.8,.2,1)}
-#ch p{width:fit-content;max-width:85%;padding:9px 13px;border-radius:18px;background:#fff;margin:8px 0}
-#ch p:nth-child(even){margin-left:auto;background:var(--r);color:#fff}
 #fc{position:fixed;left:50%;translate:-50%;bottom:82px;width:min(350px,92%);z-index:2;box-shadow:0 8px 20px #c8161d55}
 #fc[hidden]{display:none}
 .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 nav .i{display:block;margin:0 auto 2px}
-#aib{position:fixed;right:max(16px,calc(50% - 180px));bottom:142px;width:58px;height:58px;border-radius:50%;z-index:3;box-shadow:0 8px 20px #c8161d66;animation:fly 2.6s cubic-bezier(.6,0,.2,1) backwards}
-#aib .i{width:30px;height:30px}
-#hi{position:fixed;right:max(82px,calc(50% - 114px));bottom:150px;z-index:3;background:#fff;padding:9px 13px;border-radius:16px 16px 4px 16px;box-shadow:0 6px 18px #0002;font-size:13px;animation:pop .45s 2.6s backwards}
 @keyframes pop{from{opacity:0;transform:scale(.3)}}
 .promo{background:var(--r);color:#fff;min-height:92px}.promo small{color:#fff}
 .promo:nth-child(even){background:var(--k)}
-@keyframes fly{0%{right:calc(50% - 29px);bottom:calc(50% - 29px);transform:scale(0) rotate(-30deg)}
-25%{right:calc(50% - 29px);bottom:calc(50% - 29px);transform:scale(2.1)}
-35%,62%{right:calc(50% - 29px);bottom:calc(50% - 29px);transform:scale(1.8)}}
-#intro{position:fixed;inset:0;z-index:2;background:#f2f2f7;opacity:0;pointer-events:none;animation:veil 2.4s}
-@keyframes veil{0%,65%{opacity:.96}100%{opacity:0}}
+nav button.cur{color:var(--r)}
+#bot{visibility:hidden;position:fixed;z-index:6;right:max(14px,calc(50% - 181px));bottom:142px;width:62px;height:62px;padding:0;margin:0;background:none;filter:drop-shadow(0 8px 10px #0004)}
+#bot svg{width:100%;animation:idle 3s ease-in-out infinite}@keyframes idle{50%{transform:translateY(-4px)}}
+#bubble,#chat{position:fixed;right:max(14px,calc(50% - 181px));opacity:0;visibility:hidden;transform:scale(.7);transform-origin:bottom right;transition:.35s}
+#bubble.on,#chat.on{opacity:1;visibility:visible;transform:none}
+#bubble{z-index:5;bottom:214px;width:240px;margin:0;text-align:left;font-weight:400;font-size:13.5px;border-radius:20px 20px 4px 20px;box-shadow:0 10px 30px #0003}
+#chat{z-index:7;bottom:90px;width:min(362px,calc(100% - 28px));height:min(470px,70vh);display:flex;flex-direction:column;background:#fff;border-radius:24px;padding:14px;box-shadow:0 18px 50px #0004}
+#chat b.t{display:flex;justify-content:space-between;align-items:center}
+#msgs{flex:1;overflow-y:auto}.msg{width:fit-content;max-width:85%;margin:8px 0;padding:9px 13px;border-radius:18px;background:#f2f2f7}
+.msg.me{margin-left:auto;background:var(--r);color:#fff}.msg button{display:block;font-size:13px}
+#quick button{font-size:12px}#send{display:flex;gap:6px}#send button{width:auto}
+.st{color:#e8a200}.stars button{width:auto;background:none;font-size:30px;padding:0 3px;color:#ccc}.stars button.on{color:#e8a200}
 </style></head><body>
 <header><div><b>🍢 Sate Taichan Eja</b><small id="outlet"></small></div><button class="s" onclick="go('cart')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg> <span id="n">0</span></button></header>
 <main id="app"><section>Memuat menu…</section></main>
 <nav><button onclick="go('home')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><button onclick="go('cart')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg>Keranjang</button><button onclick="go('order')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Pesanan</button><button onclick="ai()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M9 16h6M2 12v3M22 12v3"/></svg>Tanya Eja</button></nav>
 <button id="fc" class="p" hidden onclick="go('cart')"></button>
-<div id="intro"></div>
-<button id="aib" class="p" onclick="ai()" aria-label="Tanya Eja, asisten AI"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M9 16h6M2 12v3M22 12v3"/></svg></button>
-<div id="hi" onclick="ai()">Halo! Aku Eja. Butuh rekomendasi?</div>
+<button id="bubble" onclick="ai()">Halo, saya asisten Eja. Silakan lihat-lihat dulu, kalau butuh rekomendasi kabari saya ya.</button>
+<button id="bot" aria-label="Chat dengan asisten Eja" onclick="chat.classList.contains('on')?closeChat():ai()"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 14V6" stroke="#22201f" stroke-width="3"/><circle cx="32" cy="6" r="4" fill="#c8161d"/><rect x="6" y="14" width="52" height="44" rx="20" fill="#c8161d"/><rect x="13" y="23" width="38" height="24" rx="12" fill="#fff"/><circle cx="24" cy="33" r="3.5" fill="#22201f"/><circle cx="40" cy="33" r="3.5" fill="#22201f"/><path d="M27 40q5 4 10 0" fill="none" stroke="#c8161d" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+<section id="chat" aria-label="Chat asisten Eja"><b class="t">Asisten Eja<button class="s" onclick="closeChat()" aria-label="Tutup chat">✕</button></b><div id="msgs" aria-live="polite"></div><div id="quick" class="scroll"></div>
+<form id="send" onsubmit="event.preventDefault();ask(say_.value)"><input id="say_" placeholder="Mau yang seperti apa?" aria-label="Pesan"><button class="p">Kirim</button></form></section>
 <dialog id="d"></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const API_URL=''; // tempel URL Web App Apps Script (.../exec)
 const DEMO={settings:{outlet_name:'Sate Taichan Eja',outlet_address:'(isi alamat outlet)',owner_whatsapp:'',owner_delivery_fee:0,store_open:true},promos:[['Paket Hemat','Sate dan minum dalam satu paket'],['Menu Favorit','Coba Sate Taichan Original'],['Makin Gurih','Tambah kulit ayam bakar'],['Ambil Sendiri','Pesan dulu, ambil saat siap']].map(([title,description])=>({title,description:'Contoh promo. '+description})),
 categories:[['C1','Sate'],['C2','Minuman']].map(([category_id,name])=>({category_id,name})),
-menu:[['M1','C1','Sate Taichan Original',25000,'10 tusuk, sambal dan jeruk nipis'],['M2','C1','Kulit Ayam',20000,'Kulit bakar gurih'],['M3','C2','Es Teh',5000,'Teh manis dingin']].map(([menu_id,category_id,name,price,description])=>({menu_id,category_id,name,price,description,is_available:true}))};
+menu:[['M1','C1','Sate Taichan Original',25000,'10 tusuk, sambal dan jeruk nipis'],['M2','C1','Kulit Ayam',20000,'Kulit bakar gurih'],['M3','C2','Es Teh',5000,'Teh manis dingin']].map(([menu_id,category_id,name,price,description],i)=>({menu_id,category_id,name,price,description,is_available:true,rating:[4.8,4.6,4.5][i],rating_count:[24,15,11][i]}))};
 const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
@@ -88,21 +91,26 @@ async function api(action,data){
 const item=id=>D.menu.find(m=>m.menu_id==id);
 const lines=()=>cart.filter(c=>item(c.menu_id)?.is_available);
 const sub=()=>lines().reduce((s,c)=>s+item(c.menu_id).price*c.qty,0);
+const url=u=>/^https:\/\/[^'"()<>\\ ]+$/.test(u||'')?u:'';
+const shade=u=>url(u)?` style="background:linear-gradient(#0005,#000a),url(${u}) center/cover"`:'';
+function brand(){const l=url(D.logo?.image),c=url(D.chatbot?.image),img=(u,n)=>`<img src="${u}" alt="" style="width:${n};height:${n};object-fit:cover;border-radius:50%;vertical-align:middle">`;
+ if(l)document.querySelector('header b').innerHTML=img(l,'32px')+' '+esc(D.settings.outlet_name);
+ if(c)$('bot').innerHTML=img(c,'62px')}
 const pic=m=>`<div class="img" ${/^https:\/\/[^'"() ]+$/.test(m.image_url)?`style="background-image:url(${m.image_url})">`:'>🍢'}</div>`;
 function sync(){save('cart',cart);const c=lines().reduce((a,x)=>a+x.qty,0);$('fc').hidden=!c||view=='cart';$('fc').textContent=`Lihat keranjang (${c}) ${rp(sub())}`;$('n').textContent=lines().reduce((s,c)=>s+c.qty,0)}
-function go(v){view=v;({home,cart:cartView,order})[v]();sync();scrollTo(0,0)}
+function go(v){view=v;closeChat();document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('cur',i==['home','cart','order'].indexOf(v)));({home,cart:cartView,order})[v]();sync();scrollTo(0,0)}
 function home(){
  $('app').innerHTML=(API_URL?'':'<div class="warn">Mode demo: menu dan harga hanya contoh, pesanan tidak bisa dibuat.</div>')+
- `<div class="hero"><h1>Pedasnya bikin nagih!</h1><p>Sate taichan favoritmu, fresh dibuat saat dipesan.</p><button onclick="$('q').scrollIntoView({behavior:'smooth'})">Lihat menu</button></div>
- <section>${D.promos.length?'<h2>Promo</h2><div class="scroll">'+D.promos.map(p=>`<div class="promo"><b>${esc(p.title)}</b><small>${esc(p.description)}</small></div>`).join('')+'</div>':''}
+ `<div class="hero"${shade(D.hero?.image)}><h1>${esc(D.hero?.title||'Pedasnya bikin nagih!')}</h1><p>${esc(D.hero?.text||'Sate taichan favoritmu, fresh dibuat saat dipesan.')}</p><button onclick="$('q').scrollIntoView({behavior:'smooth'})">Lihat menu</button></div>
+ <section>${D.promos.length?'<h2>Promo</h2><div class="scroll">'+D.promos.map(p=>`<div class="promo"${shade(p.image)}><b>${esc(p.title)}</b><small>${esc(p.description)}</small></div>`).join('')+'</div>':''}
  <input id="q" placeholder="Cari menu" value="${esc(q)}" oninput="q=this.value;list()">
  <div class="scroll">${[{category_id:'',name:'Semua'},...D.categories].map(c=>`<button class="${cat==c.category_id?'on':''}" onclick="cat='${esc(c.category_id)}';home()">${esc(c.name)}</button>`).join('')}</div><div id="list"></div></section>`;list()
 }
 function list(){
- $('list').innerHTML=D.menu.filter(m=>(!cat||m.category_id==cat)&&m.name.toLowerCase().includes(q.toLowerCase())).map(m=>`<div class="row">${pic(m)}<div onclick="detail('${esc(m.menu_id)}')"><b>${esc(m.name)}</b>${m.is_recommended?' ⭐':''}<small>${esc(m.description)}</small>${rp(m.price)}</div><button class="s p" ${m.is_available?'':'disabled'} onclick="detail('${esc(m.menu_id)}')">${m.is_available?'+ Tambah':'Habis'}</button></div>`).join('')||'<p>Menu tidak ditemukan. Coba kata lain.</p>'
+ $('list').innerHTML=D.menu.filter(m=>(!cat||m.category_id==cat)&&m.name.toLowerCase().includes(q.toLowerCase())).map(m=>`<div class="row">${pic(m)}<div onclick="detail('${esc(m.menu_id)}')"><b>${esc(m.name)}</b>${m.is_recommended?' ⭐':''}<small>${esc(m.description)}</small><small>${stars(m)}</small>${rp(m.price)}</div><button class="s p" ${m.is_available?'':'disabled'} onclick="detail('${esc(m.menu_id)}')">${m.is_available?'+ Tambah':'Habis'}</button></div>`).join('')||'<p>Menu tidak ditemukan. Coba kata lain.</p>'
 }
 function sheet(h){$('d').innerHTML=h+'<button onclick="$(\'d\').close()">Tutup</button>';if(!$('d').open)$('d').showModal()}
-function detail(id){const m=item(id);sheet(`${pic(m)}<h2>${esc(m.name)}</h2><p>${esc(m.description)}</p><b>${rp(m.price)}</b>
+function detail(id){const m=item(id);sheet(`${pic(m)}<h2>${esc(m.name)}</h2><p>${stars(m)}</p><p>${esc(m.description)}</p><b>${rp(m.price)}</b>
  ${m.category_id=='C2'?'':'<select id="lv"><option>Tidak pedas</option><option selected>Pedas sedang</option><option>Pedas banget</option></select>'}
  <input id="qt" type="number" min="1" max="50" value="1" aria-label="Jumlah"><input id="nt" maxlength="100" placeholder="Catatan khusus">
  <button class="p" ${m.is_available?'':'disabled'} onclick="add('${esc(id)}')">Tambah ke keranjang</button>`)}
@@ -142,7 +150,7 @@ async function order(){
   const S=['ORDER_RECEIVED','CONFIRMED','PREPARING','READY','COMPLETED'],T=['Diterima','Dikonfirmasi','Dimasak','Siap','Selesai'],at=S.indexOf(o.order_status),wa=String(D.settings.owner_whatsapp||'').replace(/^0/,'62');
   a.innerHTML=`<section><h2>${esc(o.order_id)}</h2><small>${esc(o.created_at)}</small><p>${esc(o.customer_name)}, ${esc(o.delivery_method)}</p>${o.items.map(i=>`<p>${i.quantity}× ${esc(i.menu_name)} ${rp(i.subtotal)}<small>${esc(i.note)}</small></p>`).join('')}<h2>Total ${rp(o.total)}</h2><p>Pembayaran: <b>${o.payment_status=='PENDING'?'MENUNGGU PEMBAYARAN':esc(o.payment_status)}</b></p>
   ${o.payment_status=='PENDING'?'<div class="warn">SIMULASI QRIS. Kode ini tidak bisa dipakai membayar. Hubungi owner untuk cara bayar.</div><div id="qr" style="padding:16px;background:#fff"></div>':''}
-  <h2>Status</h2>${at<0?'<p>Dibatalkan</p>':T.map((t,i)=>`<p>${i<=at?'🔴':'⚪'} ${t}</p>`).join('')}<button onclick="order()">Perbarui status</button>${wa?`<p><a href="https://wa.me/${esc(wa)}">Chat owner via WhatsApp</a></p>`:''}</section>`;
+  ${o.payment_status=='PAID'?'<h2>Beri rating makananmu</h2>'+[...new Map(o.items.map(i=>[i.menu_id,i])).values()].map(i=>`<b>${esc(i.menu_name)}</b>${starRow(i.menu_id,(o.ratings||{})[i.menu_id]||0)}`).join(''):''}<h2>Status</h2>${at<0?'<p>Dibatalkan</p>':T.map((t,i)=>`<p>${i<=at?'🔴':'⚪'} ${t}</p>`).join('')}<button onclick="order()">Perbarui status</button>${wa?`<p><a href="https://wa.me/${esc(wa)}">Chat owner via WhatsApp</a></p>`:''}</section>`;
   if($('qr')&&window.QRCode)new QRCode($('qr'),{text:'SIMULASI-BUKAN-QRIS|'+o.order_id,width:180,height:180});
  }catch(e){a.innerHTML=`<section><p>Pesanan gagal dimuat: ${esc(e.message)}</p><button onclick="order()">Coba lagi</button></section>`}
 }
@@ -155,7 +163,24 @@ function answer(t){t=t.toLowerCase();const av=D.menu.filter(m=>m.is_available),f
  if(/pesan|order/.test(t))return'Pilih menu, masukkan keranjang, isi data, pilih cara terima, lalu konfirmasi.';
  if(/pedas/.test(t))return'Level pedas dipilih di detail menu: tidak pedas, sedang, atau banget.';
  const r=av.filter(m=>m.is_recommended);return(r.length?'Rekomendasi: '+f(r):'Menu tersedia: '+f(av))}
-function ai(){$('hi')?.remove();sheet(`<h2>Eja</h2><div id="ch"><p>Halo! Aku Eja, asisten virtual Sate Taichan Eja. Mau cari menu favorit atau butuh rekomendasi?</p></div><input id="ask" placeholder="Contoh: budget 25 ribu" onkeydown="if(event.key=='Enter'&&value){ch.insertAdjacentHTML('beforeend','<p><b>'+esc(value)+'</b></p><p>'+esc(answer(value))+'</p>');value=''}"><small>Tekan Enter untuk kirim.</small>`)}
-setTimeout(()=>$('hi')?.remove(),9000);
-(async function init(){try{D=API_URL?await api('getData'):DEMO;$('outlet').textContent=D.settings.store_open?'Buka':'Sedang tutup';sync();home()}catch(e){$('app').innerHTML=`<section><p>Menu gagal dimuat: ${esc(e.message)}</p><button onclick="location.reload()">Muat ulang</button></section>`}})();
+const closeChat=()=>$('chat').classList.remove('on');
+function say(text,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=text;
+ if(!me)D.menu.filter(m=>text.includes(m.name)).forEach(m=>{const b=document.createElement('button');b.textContent=m.name+' • '+rp(m.price);b.onclick=()=>{closeChat();detail(m.menu_id)};d.append(b)});
+ $('msgs').append(d);$('msgs').scrollTop=1e6}
+function ask(t){t=t.trim();if(!t||!D)return;$('say_').value='';say(t,true);setTimeout(()=>say(answer(t)),600)}
+function ai(){if(!D)return;$('bubble').classList.remove('on');$('chat').classList.add('on');if(!$('msgs').children.length)say('Hai! Lagi pengen apa? Pilih di bawah atau ketik sendiri.')}
+$('quick').innerHTML=['Rekomendasi','Budget 25 ribu','Level pedas','Pengantaran','Pembayaran'].map(t=>`<button onclick="ask('${t}')">${t}</button>`).join('');
+// animasi masuk: muncul di tengah, lompat 2x, lalu ke pojok
+function greet(){$('bubble').classList.add('on');setTimeout(()=>$('bubble').classList.remove('on'),9000)}
+function intro(){const el=$('bot');el.style.visibility='visible';
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!el.animate)return greet();
+ const b=el.getBoundingClientRect(),x=innerWidth/2-(b.left+b.width/2),y=innerHeight*.55-(b.top+b.height/2);
+ const f=(offset,dx,dy,sx,sy=sx)=>({offset,transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`});
+ el.animate([f(0,x,y,0),f(.12,x,y,2),f(.25,x,y-110,1.8,2.2),f(.37,x,y,2.3,1.7),f(.49,x,y-70,1.9,2.1),f(.6,x,y,2.2,1.8),f(.68,x,y,2),f(.84,x*.35,y*.3-130,1.3),f(.93,0,0,1.2,.8),f(1,0,0,1)],{duration:2600,easing:'ease-in-out'}).onfinish=greet}
+// rating
+const stars=m=>m.rating_count?`<span class="st">★ ${Number(m.rating).toFixed(1)}</span> (${m.rating_count}${API_URL?'':', contoh'})`:'Belum ada rating';
+const starRow=(id,v)=>`<div class="stars">${[1,2,3,4,5].map(n=>`<button class="${n<=v?'on':''}" aria-label="${n} bintang" onclick="rate('${esc(id)}',${n},this)">★</button>`).join('')}</div>`;
+async function rate(menu_id,n,el){const row=el.parentNode;
+ try{await api('rate',{...load('last'),menu_id,stars:n});[...row.children].forEach((b,i)=>b.classList.toggle('on',i<n));D=await api('getData')}catch(e){alert('Rating gagal disimpan: '+e.message)}}
+(async function init(){try{D=API_URL?await api('getData'):DEMO;$('outlet').textContent=D.settings.store_open?'Buka':'Sedang tutup';brand();sync();go('home');intro()}catch(e){$('app').innerHTML=`<section><p>Menu gagal dimuat: ${esc(e.message)}</p><button onclick="location.reload()">Muat ulang</button></section>`}})();
 </script></body></html>

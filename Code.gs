@@ -1,10 +1,11 @@
 const SHEETS = {
   MENU: 'menu_id,category_id,name,description,price,image_url,is_available,is_recommended,sort_order',
   CATEGORIES: 'category_id,name,description,sort_order,is_active',
-  PROMOS: 'promo_id,title,description,image_url,start_date,end_date,is_active',
+  'setting-dashboard': 'bagian,id,judul,teks,link_gambar,aktif',
   ORDERS: 'order_id,created_at,customer_name,customer_phone,delivery_method,delivery_address,delivery_note,order_note,subtotal,delivery_fee,total,payment_status,order_status,request_id,token,notif_error',
   ORDER_ITEMS: 'item_id,order_id,menu_id,menu_name,price,quantity,note,subtotal',
-  SETTINGS: 'setting_key,setting_value'
+  SETTINGS: 'setting_key,setting_value',
+  RATINGS: 'rating_id,order_id,menu_id,stars,created_at'
 };
 const TZ = 'Asia/Jakarta';
 
@@ -20,6 +21,16 @@ function setup() {
   if (set.getLastRow() === 1) [['outlet_name', 'Sate Taichan Eja'], ['outlet_address', ''], ['owner_whatsapp', ''], ['owner_delivery_fee', 0], ['expiry_minutes', 60], ['store_open', true]].forEach(r => set.appendRow(r));
   const cat = ss.getSheetByName('CATEGORIES');
   if (cat.getLastRow() === 1) [['C1', 'Sate', '', 1, true], ['C2', 'Minuman', '', 2, true]].forEach(r => cat.appendRow(r));
+  const dash = ss.getSheetByName('setting-dashboard');
+  if (dash.getLastRow() === 1) [
+    ['logo', '', '', '', '', true],
+    ['hero', '', 'Pedasnya bikin nagih!', 'Sate taichan favoritmu, fresh dibuat saat dipesan.', '', true],
+    ['chatbot', '', '', '', '', true],
+    ['promo', 'P1', 'Judul promo 1', 'Teks promo 1', '', false],
+    ['promo', 'P2', 'Judul promo 2', 'Teks promo 2', '', false],
+    ['promo', 'P3', 'Judul promo 3', 'Teks promo 3', '', false],
+    ['menu', 'M1', '', '', '', true]
+  ].forEach(r => dash.appendRow(r));
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
   ScriptApp.newTrigger('retryNotif').timeBased().everyMinutes(10).create();
@@ -42,7 +53,7 @@ function setCell(row, col, v) {
 function doPost(e) {
   try {
     const p = JSON.parse(e.postData.contents);
-    const f = { getData, createOrder, getOrder }[p.action];
+    const f = { getData, createOrder, getOrder, rate }[p.action];
     if (!f) throw Error('Aksi tidak dikenal');
     return out({ ok: true, data: f(p) });
   } catch (err) { return out({ ok: false, error: err.message }); }
@@ -50,13 +61,19 @@ function doPost(e) {
 const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
 function getData() {
-  const s = settings(), now = new Date();
+  const s = settings();
+  const dash = rows('setting-dashboard').filter(d => yes(d.aktif))
+    .map(d => ({ type: String(d.bagian).trim().toLowerCase(), id: String(d.id).trim(), title: d.judul, text: d.teks, image: String(d.link_gambar).trim() }));
+  const one = t => dash.find(d => d.type === t) || {};
+  const photo = id => (dash.find(d => d.type === 'menu' && d.id === String(id)) || {}).image;
   const sorted = a => a.sort((x, y) => x.sort_order - y.sort_order);
+  const rt = rows('RATINGS');
   return {
     settings: { outlet_name: s.outlet_name, outlet_address: s.outlet_address, owner_whatsapp: s.owner_whatsapp, owner_delivery_fee: s.owner_delivery_fee, store_open: yes(s.store_open) },
     categories: sorted(rows('CATEGORIES').filter(c => yes(c.is_active))),
-    menu: sorted(rows('MENU').filter(m => m.menu_id)).map(m => Object.assign(m, { is_available: yes(m.is_available), is_recommended: yes(m.is_recommended) })),
-    promos: rows('PROMOS').filter(p => yes(p.is_active) && (!p.start_date || p.start_date <= now) && (!p.end_date || now < new Date(new Date(p.end_date).getTime() + 864e5)))
+    menu: sorted(rows('MENU').filter(m => m.menu_id)).map(m => Object.assign(m, { is_available: yes(m.is_available), is_recommended: yes(m.is_recommended) }, score(rt, m.menu_id), photo(m.menu_id) ? { image_url: photo(m.menu_id) } : {})),
+    logo: one('logo'), hero: one('hero'), chatbot: one('chatbot'),
+    promos: dash.filter(d => d.type === 'promo').map(d => ({ title: d.title, description: d.text, image: d.image }))
   };
 }
 
@@ -105,7 +122,9 @@ function getOrder(p) {
   if (o.payment_status === 'PENDING' && o.order_status === 'ORDER_RECEIVED' && Date.now() - o.created_at > (Number(settings().expiry_minutes) || 60) * 6e4) {
     setCell(o._row, 'payment_status', 'EXPIRED'); o.payment_status = 'EXPIRED';
   }
-  return { order_id: o.order_id, created_at: Utilities.formatDate(o.created_at, TZ, 'dd/MM/yyyy HH:mm') + ' WIB', customer_name: o.customer_name, delivery_method: o.delivery_method, total: o.total, payment_status: o.payment_status, order_status: o.order_status, items: rows('ORDER_ITEMS').filter(i => i.order_id === o.order_id) };
+  const ratings = {};
+  rows('RATINGS').filter(r => r.order_id === o.order_id).forEach(r => ratings[r.menu_id] = r.stars);
+  return { ratings, order_id: o.order_id, created_at: Utilities.formatDate(o.created_at, TZ, 'dd/MM/yyyy HH:mm') + ' WIB', customer_name: o.customer_name, delivery_method: o.delivery_method, total: o.total, payment_status: o.payment_status, order_status: o.order_status, items: rows('ORDER_ITEMS').filter(i => i.order_id === o.order_id) };
 }
 
 // Owner mengubah status langsung di sheet ORDERS; tidak ada endpoint publik untuk ini.
@@ -138,4 +157,27 @@ function notify(id, event) {
 function retryNotif() {
   const all = PropertiesService.getScriptProperties().getProperties();
   Object.keys(all).filter(k => k.indexOf('sent|') === 0 && all[k] === 'fail').forEach(k => { const [, id, ev] = k.split('|'); notify(id, ev); });
+}
+
+function score(all, id) {
+  const r = all.filter(x => String(x.menu_id) === String(id));
+  return { rating: r.length ? r.reduce((a, x) => a + Number(x.stars), 0) / r.length : 0, rating_count: r.length };
+}
+
+// Rating hanya untuk pesanan yang sudah PAID, satu per menu per pesanan.
+function rate(p) {
+  const n = Number(p.stars);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const o = rows('ORDERS').find(x => x.order_id === p.id && x.token === p.token);
+    if (!o || o.payment_status !== 'PAID') throw Error('Rating bisa diisi setelah pembayaran dikonfirmasi');
+    if (!Number.isInteger(n) || n < 1 || n > 5) throw Error('Bintang tidak valid');
+    const item = rows('ORDER_ITEMS').find(i => i.order_id === o.order_id && String(i.menu_id) === String(p.menu_id));
+    if (!item) throw Error('Menu tidak ada di pesanan ini');
+    const old = rows('RATINGS').find(r => r.order_id === o.order_id && String(r.menu_id) === String(p.menu_id));
+    if (old) SpreadsheetApp.getActive().getSheetByName('RATINGS').getRange(old._row, 4).setValue(n);
+    else add('RATINGS', { rating_id: Utilities.getUuid(), order_id: o.order_id, menu_id: item.menu_id, stars: n, created_at: new Date() });
+    return true;
+  } finally { lock.releaseLock(); }
 }
